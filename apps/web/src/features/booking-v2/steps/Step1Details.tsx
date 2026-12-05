@@ -1,5 +1,8 @@
 "use client";
 
+import { supportsExtraQuantity } from "@/lib/booking-v2/extraQuantity";
+import { ExtraQuantityControl } from "@/src/features/booking-v2/components/ExtraQuantityControl";
+
 import { useState, useRef, useEffect } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import { ChevronDown, Check } from "lucide-react";
@@ -688,6 +691,9 @@ export function Step1Details() {
             </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {extras.map((extra) => {
+              if (supportsExtraQuantity(serviceSlug)) {
+                return <ExtraQuantityControl key={extra.id} serviceSlug={serviceSlug} extra={extra} />;
+              }
               const checked = selectedExtras.includes(extra.id);
               return (
                 <button

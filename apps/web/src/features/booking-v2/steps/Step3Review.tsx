@@ -1,5 +1,8 @@
 "use client";
 
+import { getExtraQuantity, supportsExtraQuantity } from "@/lib/booking-v2/extraQuantity";
+import { ExtraQuantityControl } from "@/src/features/booking-v2/components/ExtraQuantityControl";
+
 import { useEffect, useState } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import {
@@ -736,7 +739,7 @@ function CleanerEditPanel() {
 // ─── Extras edit panel ─────────────────────────────────────────────────────────
 
 function ExtrasEditPanel() {
-  const { liveConfig } = useBookingV2();
+  const { liveConfig, serviceSlug } = useBookingV2();
   const { watch, setValue } = useFormContext<BookingV2FormData>();
   const selectedExtras = watch("selectedExtras") ?? [];
 
@@ -766,6 +769,9 @@ function ExtrasEditPanel() {
       </p>
       <div className="space-y-2">
         {extras.map((extra) => {
+          if (supportsExtraQuantity(serviceSlug)) {
+            return <ExtraQuantityControl key={extra.id} serviceSlug={serviceSlug} extra={extra} />;
+          }
           const checked = selectedExtras.includes(extra.id);
           return (
             <button key={extra.id} type="button" onClick={() => toggleExtra(extra.id)}
@@ -1416,12 +1422,13 @@ export function Step3Review() {
                     ? pricingSummary.selected_extras
                     : selectedExtras.map((id) => {
                         const extra = extrasSource.find((e) => e.id === id);
+                        const quantity = getExtraQuantity(serviceSlug, values.serviceDetails ?? {}, id);
                         return {
                           extra_id: id,
                           name: extra?.label ?? id,
                           price: extra?.priceZar ?? 0,
-                          quantity: 1,
-                          total: extra?.priceZar ?? 0,
+                          quantity,
+                          total: (extra?.priceZar ?? 0) * quantity,
                         };
                       })
                 }

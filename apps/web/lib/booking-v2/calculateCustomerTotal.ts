@@ -1,3 +1,4 @@
+import { getExtraQuantity } from "@/lib/booking-v2/extraQuantity";
 import type { ServiceSlug } from "@/src/features/booking-v2/config/serviceConfig";
 import type {
   BookingV2FeesConfig,
@@ -33,18 +34,21 @@ export function resolvePricedExtraIds(
 }
 
 function computeSelectedExtras(
+  serviceSlug: ServiceSlug,
+  serviceDetails: CustomerTotalInput["serviceDetails"],
   selectedExtras: string[],
   catalogExtras: Array<{ id: string; label: string; priceZar: number }>,
 ) {
   const lines = resolvePricedExtraIds(selectedExtras, catalogExtras).map((extraId) => {
     const extra = catalogExtras.find((e) => e.id === extraId)!;
     const price = Math.round(Number(extra.priceZar));
+    const quantity = getExtraQuantity(serviceSlug, serviceDetails, extraId);
     return {
       extra_id: extraId,
       name: extra.label,
       price,
-      quantity: 1,
-      total: price,
+      quantity,
+      total: price * quantity,
     };
   });
   const selected_extras_total = lines.reduce((sum, l) => sum + l.total, 0);
@@ -108,6 +112,8 @@ export function calculateCustomerTotal(input: CustomerTotalInput): CustomerPrici
   const factors = computePropertyFactors(serviceSlug, serviceDetails, catalog, feesConfig);
 
   const { selected_extras, selected_extras_total } = computeSelectedExtras(
+    serviceSlug,
+    serviceDetails,
     selectedExtras,
     catalog.extras,
   );
@@ -277,7 +283,10 @@ export function buildCustomerPriceLineItems(
     }
 
     for (const extra of input.selected_extras) {
-      lines.push({ label: extra.name, amountZar: extra.total });
+      lines.push({
+        label: extra.quantity > 1 ? `${extra.name} × ${extra.quantity}` : extra.name,
+        amountZar: extra.total,
+      });
     }
 
     if (input.extra_cleaner_cost > 0) {

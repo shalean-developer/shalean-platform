@@ -826,6 +826,8 @@ export async function POST(request: Request) {
       id: extra.extra_id,
       name: extra.name,
       price: extra.price,
+      quantity: extra.quantity,
+      total: extra.total,
     })),
     total_price: payAmountZar,
     server_computed_total: grossZar,
